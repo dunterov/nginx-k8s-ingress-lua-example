@@ -1,0 +1,41 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: example-ingress-block-by-http-referer
+  annotations:
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      access_by_lua_block {
+        local referer = ngx.var.http_referer or ""
+
+        -- Blocked Referer patterns (exact or partial)
+        local blocked_referer_patterns = {
+          "^https://somehost%.org$"
+        }
+
+        -- Check if Referer matches any blocked pattern
+        local function is_blocked_referer(ref_string)
+          for _, pattern in ipairs(blocked_referer_patterns) do
+            if string.find(ref_string, pattern) then
+              return true
+            end
+          end
+          return false
+        end
+
+        -- Block logic
+        if is_blocked_referer(referer) then
+          return ngx.exit(ngx.HTTP_FORBIDDEN)
+        end
+      }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: my.demo.company.net.org
+      http:
+        paths:
+          - path: /
+            backend:
+              service:
+                name: my-service
+                port:
+                  number: 80

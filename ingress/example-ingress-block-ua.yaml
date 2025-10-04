@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: example-ingress-block-by-ua
+  annotations:
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      access_by_lua_block {
+        local ua = ngx.var.http_user_agent or ""
+
+        -- Blocked User-Agent patterns
+        local blocked_user_agents = {
+          "^python%-requests/1%.2%.3$",
+          "^curl/3%.2%.1$"
+        }
+
+        -- Check if UA is blocked
+        local function is_blocked_ua(ua_string)
+          for _, pattern in ipairs(blocked_user_agents) do
+            if string.match(ua_string, pattern) then
+              return true
+            end
+          end
+          return false
+        end
+
+        -- Block logic
+        if is_blocked_ua(ua) then
+          return ngx.exit(ngx.HTTP_FORBIDDEN)
+        end
+      }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: my.demo.company.net.org
+      http:
+        paths:
+          - path: /
+            backend:
+              service:
+                name: my-service
+                port:
+                  number: 80

@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: example-ingress-block-by-uri-and-method
+  annotations:
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      access_by_lua_block {
+        local method = ngx.req.get_method()
+        local uri = ngx.var.uri or ""
+
+        -- Blocked URL patterns (can be partial, not full match)
+        local blocked_uri_patterns = {
+          "^/some/url"
+        }
+
+        -- Check if URI matches any blocked pattern
+        local function is_blocked_uri(uri_string)
+          for _, pattern in ipairs(blocked_uri_patterns) do
+            if string.find(uri_string, pattern) then
+              return true
+            end
+          end
+          return false
+        end
+
+        -- Block logic: POST to blocked URI 
+        if method == "POST" and is_blocked_uri(uri) then
+          return ngx.exit(ngx.HTTP_FORBIDDEN)
+        end
+      }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: my.demo.company.net.org
+      http:
+        paths:
+          - path: /
+            backend:
+              service:
+                name: my-service
+                port:
+                  number: 80
