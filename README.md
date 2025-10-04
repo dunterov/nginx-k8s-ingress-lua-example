@@ -108,4 +108,4 @@ curl -X DELETE https://my.demo.company.net.org/
 
 - Lua snippets execute inside the NGINX worker process. Use them only when you **trust** the source of the configuration.  
 - Always review your `ConfigMap` and Helm values for snippet security restrictions.  
-- ****For production-grade blocking, consider centralizing pattern lists in a Lua module or ConfigMap rather than embedding them inline**.
+- **For production-grade blocking, consider centralizing pattern lists in a Lua module or ConfigMap rather than embedding them inline**.
